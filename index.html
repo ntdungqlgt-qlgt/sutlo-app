@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#1a3a2a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Khảo Sát Sụt Lở"/>
+<title>Khảo Sát Sụt Lở</title>
+<link rel="manifest" href="manifest.json"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f1;min-height:100vh;padding-bottom:80px;}
+.topbar{background:#1a3a2a;color:#e8f5e9;padding:env(safe-area-inset-top,14px) 16px 12px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:100;}
+.topbar-icon{width:36px;height:36px;background:#2e7d52;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.topbar h1{font-size:16px;font-weight:600;color:#e8f5e9;}
+.topbar p{font-size:11px;color:#9ecfae;margin-top:1px;}
+.tabs{display:flex;background:#fff;border-bottom:1px solid #e0e0e0;position:sticky;top:62px;z-index:99;}
+.tab{flex:1;padding:11px 4px;text-align:center;font-size:12px;cursor:pointer;color:#888;border-bottom:2px solid transparent;transition:all .15s;background:none;border-left:none;border-right:none;border-top:none;}
+.tab.active{color:#2e7d52;border-bottom-color:#2e7d52;font-weight:600;}
+.screen{display:none;padding:16px;max-width:600px;margin:0 auto;}
+.screen.active{display:block;}
+.section-label{font-size:11px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.06em;margin:16px 0 8px;}
+.section-label:first-child{margin-top:0;}
+.field-group{background:#fff;border-radius:12px;border:1px solid #e0e0e0;overflow:hidden;margin-bottom:12px;}
+.field-item{display:flex;align-items:center;padding:0 14px;border-bottom:1px solid #f0f0f0;}
+.field-item:last-child{border-bottom:none;}
+.field-item label{font-size:12px;color:#888;width:100px;flex-shrink:0;padding:12px 0;}
+.field-item input,.field-item select{flex:1;border:none;outline:none;font-size:14px;padding:12px 0;background:transparent;color:#1a1a1a;width:100%;}
+.photo-zone{background:#fff;border:2px dashed #b2dfcc;border-radius:12px;padding:28px 16px;text-align:center;cursor:pointer;transition:border-color .15s;margin-bottom:12px;}
+.photo-zone:active{border-color:#2e7d52;background:#f0faf4;}
+.photo-zone-icon{font-size:36px;margin-bottom:8px;}
+.photo-zone p{font-size:14px;color:#444;margin-bottom:4px;}
+.photo-zone small{font-size:12px;color:#888;}
+.photo-preview{position:relative;border-radius:12px;overflow:hidden;margin-bottom:12px;display:none;}
+.photo-preview img{width:100%;display:block;max-height:260px;object-fit:cover;}
+.photo-overlay{position:absolute;top:8px;right:8px;}
+.retake-btn{background:rgba(255,255,255,.92);border:none;border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer;color:#1a3a2a;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15);}
+.ai-card{background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:14px;margin-bottom:12px;}
+.ai-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.ai-badge{font-size:11px;font-weight:600;background:#e1f5e9;color:#1a5c32;padding:3px 10px;border-radius:20px;}
+.ai-status{font-size:13px;color:#888;}
+.ai-analyzing{display:none;align-items:center;gap:10px;padding:10px 0;font-size:13px;color:#666;}
+.spinner{width:16px;height:16px;border:2px solid #e0e0e0;border-top-color:#2e7d52;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.result-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;display:none;}
+.result-item{background:#f8faf9;border-radius:8px;padding:10px 12px;border:1px solid #e8f0ec;}
+.result-item label{font-size:10px;color:#888;display:block;margin-bottom:3px;}
+.result-item .val{font-size:18px;font-weight:700;color:#2e7d52;}
+.result-item .unit{font-size:11px;color:#888;}
+.result-item.full{grid-column:1/-1;}
+.result-item.highlight{background:#e8f5e9;border-color:#b2dfcc;}
+.manual-section{background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:14px;margin-bottom:12px;}
+.manual-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.manual-field{text-align:center;}
+.manual-field input{width:100%;padding:10px 6px;font-size:14px;text-align:center;border:1px solid #e0e0e0;border-radius:8px;background:#f8faf9;color:#1a1a1a;font-weight:600;}
+.manual-field input:focus{outline:none;border-color:#2e7d52;background:#f0faf4;}
+.manual-field .flabel{font-size:10px;color:#888;margin-top:4px;}
+.submit-btn{width:100%;background:#1a3a2a;color:#e8f5e9;border:none;border-radius:12px;padding:15px;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s;display:flex;align-items:center;justify-content:center;gap:8px;}
+.submit-btn:hover,.submit-btn:active{background:#2e7d52;}
+.submit-btn:disabled{background:#b0bdb5;cursor:not-allowed;}
+.config-card{background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:14px;margin-bottom:12px;}
+.config-card label{font-size:12px;color:#666;display:block;margin-bottom:5px;font-weight:500;}
+.config-card input{width:100%;padding:10px 12px;font-size:13px;border:1px solid #e0e0e0;border-radius:8px;background:#f8f8f8;color:#1a1a1a;margin-bottom:10px;}
+.config-card input:last-of-type{margin-bottom:0;}
+.config-card input:focus{outline:none;border-color:#2e7d52;background:#f0faf4;}
+.save-btn{width:100%;background:#2e7d52;color:#fff;border:none;border-radius:10px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;margin-top:10px;}
+.guide-box{background:#f0faf4;border:1px solid #b2dfcc;border-radius:10px;padding:12px 14px;font-size:13px;color:#2d5a3d;line-height:1.8;}
+.guide-box strong{color:#1a3a2a;}
+.record-card{background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:14px;margin-bottom:10px;}
+.record-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+.record-title{font-size:14px;font-weight:600;color:#1a1a1a;}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;flex-shrink:0;}
+.badge-sent{background:#e1f5e9;color:#1a5c32;}
+.badge-pending{background:#fff8e1;color:#7a5c00;}
+.record-meta{font-size:12px;color:#666;line-height:1.6;}
+.record-vol{font-size:15px;font-weight:700;color:#2e7d52;}
+.empty-state{text-align:center;padding:60px 20px;color:#888;}
+.empty-icon{font-size:48px;margin-bottom:12px;}
+.toast{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 90px);left:50%;transform:translateX(-50%);background:#1a3a2a;color:#e8f5e9;padding:12px 20px;border-radius:24px;font-size:14px;font-weight:500;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.25);}
+.toast.show{opacity:1;}
+input[type="file"]{display:none;}
+.version-tag{font-size:10px;color:#9ecfae;margin-top:2px;}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="topbar-icon">&#9650;</div>
+  <div>
+    <h1>Khảo Sát Sụt Lở</h1>
+    <p class="version-tag">Field Survey App — PWA v1.0</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('capture')">📷 Ghi nhận</button>
+  <button class="tab" onclick="switchTab('records')">📋 Danh sách</button>
+  <button class="tab" onclick="switchTab('settings')">⚙️ Cài đặt</button>
+</div>
+
+<!-- TAB GHI NHẬN -->
+<div id="tab-capture" class="screen active">
+  <div class="section-label">Thông tin vị trí</div>
+  <div class="field-group">
+    <div class="field-item">
+      <label>Tuyến đường</label>
+      <input type="text" id="road-name" placeholder="Nhập tên tuyến đường..."/>
+    </div>
+    <div class="field-item">
+      <label>Lý trình</label>
+      <input type="text" id="ly-trinh" placeholder="Vd: Km12+350"/>
+    </div>
+  </div>
+
+  <div class="section-label">Hình ảnh hiện trường</div>
+  <input type="file" id="photo-input" accept="image/*" capture="environment"/>
+  <div class="photo-zone" id="photo-zone" onclick="document.getElementById('photo-input').click()">
+    <div class="photo-zone-icon">📷</div>
+    <p>Chụp ảnh hoặc chọn từ thư viện</p>
+    <small>AI Claude sẽ tự động phân tích ảnh sụt lở</small>
+  </div>
+  <div class="photo-preview" id="photo-preview">
+    <img id="preview-img" src="" alt="preview"/>
+    <div class="photo-overlay">
+      <button class="retake-btn" onclick="document.getElementById('photo-input').click()">🔄 Chụp lại</button>
+    </div>
+  </div>
+
+  <div class="section-label">Phân tích AI</div>
+  <div class="ai-card">
+    <div class="ai-header">
+      <span class="ai-badge">⚡ Claude AI</span>
+      <span class="ai-status" id="ai-status">Chờ ảnh để phân tích...</span>
+    </div>
+    <div class="ai-analyzing" id="ai-analyzing">
+      <div class="spinner"></div>
+      <span>Đang phân tích ảnh sụt lở, vui lòng chờ...</span>
+    </div>
+    <div class="result-grid" id="result-grid">
+      <div class="result-item">
+        <label>Chiều rộng</label>
+        <span class="val" id="r-width">--</span> <span class="unit">m</span>
+      </div>
+      <div class="result-item">
+        <label>Chiều cao</label>
+        <span class="val" id="r-height">--</span> <span class="unit">m</span>
+      </div>
+      <div class="result-item">
+        <label>Chiều sâu</label>
+        <span class="val" id="r-depth">--</span> <span class="unit">m</span>
+      </div>
+      <div class="result-item highlight">
+        <label>Khối lượng ước tính</label>
+        <span class="val" id="r-volume">--</span> <span class="unit">m³</span>
+      </div>
+      <div class="result-item full">
+        <label>Nhận xét & Mức độ</label>
+        <span id="r-note" style="font-size:13px;color:#444;line-height:1.5;">--</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-label">Điều chỉnh thủ công (nếu cần)</div>
+  <div class="manual-section">
+    <div class="manual-grid">
+      <div class="manual-field">
+        <input type="number" id="m-width" placeholder="--" step="0.1" min="0"/>
+        <div class="flabel">Rộng (m)</div>
+      </div>
+      <div class="manual-field">
+        <input type="number" id="m-height" placeholder="--" step="0.1" min="0"/>
+        <div class="flabel">Cao (m)</div>
+      </div>
+      <div class="manual-field">
+        <input type="number" id="m-depth" placeholder="--" step="0.1" min="0"/>
+        <div class="flabel">Sâu (m)</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="submit-btn" id="submit-btn" onclick="submitRecord()">
+    ⬆ Gửi lên Google Sheets
+  </button>
+</div>
+
+<!-- TAB DANH SÁCH -->
+<div id="tab-records" class="screen">
+  <div class="section-label">Đã ghi nhận</div>
+  <div id="records-list">
+    <div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <p>Chưa có dữ liệu.<br>Hãy ghi nhận vị trí sụt lở đầu tiên!</p>
+    </div>
+  </div>
+</div>
+
+<!-- TAB CÀI ĐẶT -->
+<div id="tab-settings" class="screen">
+  <div class="section-label">Anthropic API Key</div>
+  <div class="config-card">
+    <label>API Key (để AI phân tích ảnh)</label>
+    <input type="password" id="api-key" placeholder="sk-ant-api03-..."/>
+    <small style="font-size:11px;color:#888;">Lấy tại console.anthropic.com → API Keys</small>
+  </div>
+
+  <div class="section-label">Kết nối Google Sheets</div>
+  <div class="config-card">
+    <label>Google Apps Script URL</label>
+    <input type="text" id="sheet-url" placeholder="https://script.google.com/macros/s/..."/>
+  </div>
+
+  <div class="section-label">Thông tin người khảo sát</div>
+  <div class="config-card">
+    <label>Họ và tên</label>
+    <input type="text" id="surveyor-name" placeholder="Nguyễn Văn A"/>
+    <label>Đơn vị / Phòng ban</label>
+    <input type="text" id="unit-name" placeholder="Phòng Quản lý Đường bộ"/>
+  </div>
+
+  <button class="save-btn" onclick="saveSettings()">💾 Lưu cài đặt</button>
+
+  <div class="section-label" style="margin-top:20px;">Hướng dẫn lấy API Key</div>
+  <div class="guide-box">
+    <strong>Bước 1:</strong> Vào <strong>console.anthropic.com</strong><br>
+    <strong>Bước 2:</strong> Đăng ký tài khoản (miễn phí)<br>
+    <strong>Bước 3:</strong> Vào mục <strong>API Keys</strong> → Create Key<br>
+    <strong>Bước 4:</strong> Copy key dán vào ô trên<br>
+    <strong>Lưu ý:</strong> Key bắt đầu bằng <strong>sk-ant-...</strong>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var currentPhoto = null;
+var currentAI = {};
+var records = [];
+var settings = {};
+
+try { records = JSON.parse(localStorage.getItem('sl_records') || '[]'); } catch(e){}
+try { settings = JSON.parse(localStorage.getItem('sl_settings') || '{}'); } catch(e){}
+
+function loadSettings(){
+  if(settings.apiKey) document.getElementById('api-key').value = settings.apiKey;
+  if(settings.sheetUrl) document.getElementById('sheet-url').value = settings.sheetUrl;
+  if(settings.surveyorName) document.getElementById('surveyor-name').value = settings.surveyorName;
+  if(settings.unitName) document.getElementById('unit-name').value = settings.unitName;
+}
+loadSettings();
+
+function switchTab(tab){
+  document.querySelectorAll('.tab').forEach(function(t,i){
+    t.classList.toggle('active',['capture','records','settings'][i]===tab);
+  });
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(tab==='records') renderRecords();
+}
+
+document.getElementById('photo-input').addEventListener('change',function(e){
+  var file = e.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    currentPhoto = ev.target.result;
+    document.getElementById('preview-img').src = currentPhoto;
+    document.getElementById('photo-preview').style.display = 'block';
+    document.getElementById('photo-zone').style.display = 'none';
+    analyzeImage(currentPhoto, file.type || 'image/jpeg');
+  };
+  reader.readAsDataURL(file);
+});
+
+async function analyzeImage(base64Data, mediaType){
+  var apiKey = document.getElementById('api-key').value.trim() || settings.apiKey || '';
+  if(!apiKey){
+    document.getElementById('ai-status').textContent = '⚠ Chưa có API Key — nhập thủ công';
+    return;
+  }
+  document.getElementById('ai-status').textContent = 'Đang phân tích...';
+  document.getElementById('ai-analyzing').style.display = 'flex';
+  document.getElementById('result-grid').style.display = 'none';
+
+  var base64 = base64Data.split(',')[1];
+  try{
+    var resp = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        messages:[{
+          role:'user',
+          content:[
+            {type:'image',source:{type:'base64',media_type:mediaType,data:base64}},
+            {type:'text',text:'Bạn là chuyên gia khảo sát địa chất đường bộ Việt Nam. Phân tích ảnh sụt lở đất này và ước lượng thông số kỹ thuật.\n\nTrả về CHỈ JSON hợp lệ, không markdown:\n{"chieu_rong":3.5,"chieu_cao":2.0,"chieu_sau":1.5,"khoi_luong":5.25,"muc_do":"trung bình","nhan_xet":"Mô tả ngắn gọn tình trạng và khuyến nghị xử lý"}\n\nkhoi_luong = chieu_rong × chieu_cao × chieu_sau × 0.5\nNếu không phải sụt lở: {"error":"Không phát hiện sụt lở"}'}
+          ]
+        }]
+      })
+    });
+    var data = await resp.json();
+    if(data.error){throw new Error(data.error.message||'API error');}
+    var text = (data.content&&data.content[0]&&data.content[0].text)||'';
+    var clean = text.replace(/```json|```/g,'').trim();
+    var result = JSON.parse(clean);
+    if(result.error){
+      document.getElementById('ai-status').textContent = result.error;
+      document.getElementById('ai-analyzing').style.display='none';
+      return;
+    }
+    currentAI = result;
+    document.getElementById('r-width').textContent = (result.chieu_rong||0).toFixed(1);
+    document.getElementById('r-height').textContent = (result.chieu_cao||0).toFixed(1);
+    document.getElementById('r-depth').textContent = (result.chieu_sau||0).toFixed(1);
+    document.getElementById('r-volume').textContent = (result.khoi_luong||0).toFixed(1);
+    document.getElementById('r-note').textContent = (result.muc_do?'['+result.muc_do+'] ':'')+( result.nhan_xet||'');
+    document.getElementById('m-width').value = (result.chieu_rong||0).toFixed(1);
+    document.getElementById('m-height').value = (result.chieu_cao||0).toFixed(1);
+    document.getElementById('m-depth').value = (result.chieu_sau||0).toFixed(1);
+    document.getElementById('ai-analyzing').style.display='none';
+    document.getElementById('result-grid').style.display='grid';
+    document.getElementById('ai-status').textContent='✅ Phân tích hoàn tất';
+  }catch(err){
+    document.getElementById('ai-analyzing').style.display='none';
+    document.getElementById('ai-status').textContent='❌ Lỗi: '+err.message;
+  }
+}
+
+async function submitRecord(){
+  var roadName = document.getElementById('road-name').value.trim();
+  var lyTrinh = document.getElementById('ly-trinh').value.trim();
+  if(!roadName||!lyTrinh){showToast('⚠ Vui lòng nhập tên đường và lý trình');return;}
+
+  var w = parseFloat(document.getElementById('m-width').value)||currentAI.chieu_rong||0;
+  var h = parseFloat(document.getElementById('m-height').value)||currentAI.chieu_cao||0;
+  var d = parseFloat(document.getElementById('m-depth').value)||currentAI.chieu_sau||0;
+  var vol = (w>0&&h>0&&d>0) ? (w*h*d*0.5) : (currentAI.khoi_luong||0);
+
+  var stt = records.length+1;
+  var now = new Date();
+  var timestamp = now.toLocaleDateString('vi-VN')+' '+now.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+
+  var record = {
+    id:Date.now(), stt:stt,
+    roadName:roadName, lyTrinh:lyTrinh,
+    width:w, height:h, depth:d,
+    volume:parseFloat(vol.toFixed(2)),
+    mucDo:currentAI.muc_do||'', note:currentAI.nhan_xet||'',
+    photo:currentPhoto, timestamp:timestamp, sent:false
+  };
+
+  var btn = document.getElementById('submit-btn');
+  btn.disabled=true; btn.textContent='⏳ Đang gửi...';
+
+  var sheetUrl = document.getElementById('sheet-url').value.trim()||settings.sheetUrl||'';
+  if(sheetUrl){
+    try{
+      await fetch(sheetUrl,{
+        method:'POST', mode:'no-cors',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          stt:record.stt, tenDuong:roadName, lyTrinh:lyTrinh,
+          chieu_rong:w, chieu_cao:h, chieu_sau:d,
+          khoi_luong:record.volume,
+          muc_do:record.mucDo, nhan_xet:record.note,
+          nguoi_khao_sat:settings.surveyorName||'', don_vi:settings.unitName||'',
+          thoi_gian:timestamp,
+          co_anh:currentPhoto?'Có':'Không'
+        })
+      });
+      record.sent=true;
+      showToast('✅ Đã gửi lên Google Sheets!');
+    }catch(e){
+      showToast('📱 Đã lưu cục bộ');
+    }
+  } else {
+    showToast('📱 Đã lưu cục bộ (chưa cài URL Sheet)');
+  }
+
+  records.push(record);
+  try{localStorage.setItem('sl_records',JSON.stringify(records.slice(-100)));}catch(e){}
+
+  btn.disabled=false; btn.textContent='⬆ Gửi lên Google Sheets';
+  document.getElementById('road-name').value='';
+  document.getElementById('ly-trinh').value='';
+  document.getElementById('m-width').value='';
+  document.getElementById('m-height').value='';
+  document.getElementById('m-depth').value='';
+  document.getElementById('photo-preview').style.display='none';
+  document.getElementById('photo-zone').style.display='block';
+  document.getElementById('result-grid').style.display='none';
+  document.getElementById('ai-status').textContent='Chờ ảnh để phân tích...';
+  currentPhoto=null; currentAI={};
+}
+
+function renderRecords(){
+  var list = document.getElementById('records-list');
+  if(records.length===0){
+    list.innerHTML='<div class="empty-state"><div class="empty-icon">📋</div><p>Chưa có dữ liệu.<br>Hãy ghi nhận vị trí sụt lở đầu tiên!</p></div>';
+    return;
+  }
+  list.innerHTML = records.slice().reverse().map(function(r){
+    return '<div class="record-card">'
+      +'<div class="record-header">'
+      +'<div class="record-title">#'+r.stt+' — '+r.roadName+'</div>'
+      +'<span class="badge '+(r.sent?'badge-sent':'badge-pending')+'">'+(r.sent?'✓ Đã gửi':'⏳ Chờ')+'</span>'
+      +'</div>'
+      +'<div class="record-meta">📍 '+r.lyTrinh+'</div>'
+      +'<div class="record-meta"><span class="record-vol">'+r.volume+' m³</span>'+(r.mucDo?' &nbsp;·&nbsp; '+r.mucDo:'')+'</div>'
+      +'<div class="record-meta" style="margin-top:3px;font-size:11px;color:#aaa;">'+r.timestamp+'</div>'
+      +'</div>';
+  }).join('');
+}
+
+function saveSettings(){
+  settings = {
+    apiKey: document.getElementById('api-key').value.trim(),
+    sheetUrl: document.getElementById('sheet-url').value.trim(),
+    surveyorName: document.getElementById('surveyor-name').value.trim(),
+    unitName: document.getElementById('unit-name').value.trim()
+  };
+  try{localStorage.setItem('sl_settings',JSON.stringify(settings));}catch(e){}
+  showToast('✅ Đã lưu cài đặt!');
+}
+
+function showToast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(function(){t.classList.remove('show');},2800);
+}
+</script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("/sw.js");}</script>
+</body>
+</html>
