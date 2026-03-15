@@ -197,11 +197,11 @@ input[type="file"]{display:none;}
 
 <!-- TAB CÀI ĐẶT -->
 <div id="tab-settings" class="screen">
-  <div class="section-label">Anthropic API Key</div>
+  <div class="section-label">Gemini API Key (Miễn phí)</div>
   <div class="config-card">
     <label>API Key (để AI phân tích ảnh)</label>
-    <input type="password" id="api-key" placeholder="sk-ant-api03-..."/>
-    <small style="font-size:11px;color:#888;">Lấy tại console.anthropic.com → API Keys</small>
+    <input type="password" id="api-key" placeholder="AIza..."/>
+    <small style="font-size:11px;color:#888;">Lấy miễn phí tại aistudio.google.com → Get API Key</small>
   </div>
 
   <div class="section-label">Kết nối Google Sheets</div>
@@ -220,13 +220,13 @@ input[type="file"]{display:none;}
 
   <button class="save-btn" onclick="saveSettings()">💾 Lưu cài đặt</button>
 
-  <div class="section-label" style="margin-top:20px;">Hướng dẫn lấy API Key</div>
+  <div class="section-label" style="margin-top:20px;">Hướng dẫn lấy Gemini API Key (miễn phí)</div>
   <div class="guide-box">
-    <strong>Bước 1:</strong> Vào <strong>console.anthropic.com</strong><br>
-    <strong>Bước 2:</strong> Đăng ký tài khoản (miễn phí)<br>
-    <strong>Bước 3:</strong> Vào mục <strong>API Keys</strong> → Create Key<br>
+    <strong>Bước 1:</strong> Vào <strong>aistudio.google.com</strong><br>
+    <strong>Bước 2:</strong> Đăng nhập bằng tài khoản Google<br>
+    <strong>Bước 3:</strong> Nhấn <strong>"Get API Key"</strong> → <strong>"Create API key"</strong><br>
     <strong>Bước 4:</strong> Copy key dán vào ô trên<br>
-    <strong>Lưu ý:</strong> Key bắt đầu bằng <strong>sk-ant-...</strong>
+    <strong>Lưu ý:</strong> Key bắt đầu bằng <strong>AIza...</strong> — hoàn toàn miễn phí!
   </div>
 </div>
 
@@ -283,25 +283,25 @@ async function analyzeImage(base64Data, mediaType){
   document.getElementById('result-grid').style.display = 'none';
 
   var base64 = base64Data.split(',')[1];
+  var prompt = 'Bạn là chuyên gia khảo sát địa chất đường bộ Việt Nam. Phân tích ảnh sụt lở đất này và ước lượng thông số kỹ thuật.\n\nTrả về CHỈ JSON hợp lệ, không markdown, không giải thích:\n{"chieu_rong":3.5,"chieu_cao":2.0,"chieu_sau":1.5,"khoi_luong":5.25,"muc_do":"trung bình","nhan_xet":"Mô tả ngắn gọn tình trạng và khuyến nghị xử lý"}\n\nkhoi_luong = chieu_rong × chieu_cao × chieu_sau × 0.5\nNếu không phải sụt lở: {"error":"Không phát hiện sụt lở"}';
+
   try{
-    var resp = await fetch('https://api.anthropic.com/v1/messages',{
+    var resp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+apiKey,{
       method:'POST',
-      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+      headers:{'Content-Type':'application/json'},
       body: JSON.stringify({
-        model:'claude-sonnet-4-20250514',
-        max_tokens:1000,
-        messages:[{
-          role:'user',
-          content:[
-            {type:'image',source:{type:'base64',media_type:mediaType,data:base64}},
-            {type:'text',text:'Bạn là chuyên gia khảo sát địa chất đường bộ Việt Nam. Phân tích ảnh sụt lở đất này và ước lượng thông số kỹ thuật.\n\nTrả về CHỈ JSON hợp lệ, không markdown:\n{"chieu_rong":3.5,"chieu_cao":2.0,"chieu_sau":1.5,"khoi_luong":5.25,"muc_do":"trung bình","nhan_xet":"Mô tả ngắn gọn tình trạng và khuyến nghị xử lý"}\n\nkhoi_luong = chieu_rong × chieu_cao × chieu_sau × 0.5\nNếu không phải sụt lở: {"error":"Không phát hiện sụt lở"}'}
+        contents:[{
+          parts:[
+            {inline_data:{mime_type:mediaType, data:base64}},
+            {text: prompt}
           ]
-        }]
+        }],
+        generationConfig:{temperature:0.1, maxOutputTokens:500}
       })
     });
     var data = await resp.json();
     if(data.error){throw new Error(data.error.message||'API error');}
-    var text = (data.content&&data.content[0]&&data.content[0].text)||'';
+    var text = data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts[0]&&data.candidates[0].content.parts[0].text||'';
     var clean = text.replace(/```json|```/g,'').trim();
     var result = JSON.parse(clean);
     if(result.error){
